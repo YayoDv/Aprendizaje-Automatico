@@ -1,0 +1,33 @@
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+import numpy as np
+
+# Datos de ejemplo (coordenadas X, Y)
+datos = np.array([
+    [1, 2], [2, 1], [2, 3],
+    [8, 8], [9, 8], [8, 9],
+    [4, 5], [5, 4], [5, 6]
+])
+
+# Crear el modelo K-Means con 3 grupos
+modelo = KMeans(n_clusters=3, random_state=42, n_init=10)
+
+# Entrenar el modelo y asignar grupos
+grupos = modelo.fit_predict(datos)
+
+# Obtener los centroides
+centroides = modelo.cluster_centers_
+
+# Mostrar los resultados
+print("Grupos asignados:", grupos)
+print("Centroides:\n", centroides)
+
+# Graficar los grupos
+plt.scatter(datos[:, 0], datos[:, 1], c=grupos)
+plt.scatter(centroides[:, 0], centroides[:, 1],
+            color="red", marker="X", s=200)
+
+plt.title("Agrupamiento con K-Means")
+plt.xlabel("X")
+plt.ylabel("Y")
+plt.show()
