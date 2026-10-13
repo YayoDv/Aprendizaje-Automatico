@@ -1,122 +1,78 @@
-
 import random
 
-# 1. Funcion objetivo
-def funcion_objetivo(x):
-    return -(x - 15) ** 2 + 225
+# Parámetros del algoritmo
+TAMANO_POBLACION = 10
+LONGITUD_CROMOSOMA = 8
+GENERACIONES = 50
+PROBABILIDAD_MUTACION = 0.05
 
 
-# 2. Crear un individuo binario aleatorio
-def crear_individuo(longitud):
-    individuo = ""
-
-    for i in range(longitud):
-        individuo += random.choice(["0", "1"])
-
-    return individuo
+def crear_individuo():
+    return [random.randint(0, 1) for _ in range(LONGITUD_CROMOSOMA)]
 
 
-# 3. Convertir binario a decimal
-def binario_a_decimal(individuo):
-    return int(individuo, 2)
+def crear_poblacion():
+    return [crear_individuo() for _ in range(TAMANO_POBLACION)]
 
 
-# 4. Calcular fitness
-def calcular_fitness(individuo):
-    x = binario_a_decimal(individuo)
-    return funcion_objetivo(x)
+def calcular_aptitud(individuo):
+    return sum(individuo)
 
 
-# 5. Seleccionar los dos mejores individuos
-def seleccionar_padres(poblacion):
-    poblacion_ordenada = sorted(
-        poblacion,
-        key=calcular_fitness,
-        reverse=True
-    )
+def seleccionar_padre(poblacion, aptitudes):
+    total_aptitud = sum(aptitudes)
+    if total_aptitud == 0:
+        return random.choice(poblacion)
+    punto = random.uniform(0, total_aptitud)
+    acumulado = 0
+    for individuo, aptitud in zip(poblacion, aptitudes):
+        acumulado += aptitud
+        if acumulado >= punto:
+            return individuo
 
-    return poblacion_ordenada[0], poblacion_ordenada[1]
 
-
-# 6. Cruzamiento
-def cruzamiento(padre1, padre2):
-    punto = random.randint(1, len(padre1) - 1)
-
-    hijo1 = padre1[:punto] + padre2[punto:]
-    hijo2 = padre2[:punto] + padre1[punto:]
-
+def cruzar(padre1, padre2):
+    punto_corte = random.randint(1, LONGITUD_CROMOSOMA - 1)
+    hijo1 = padre1[:punto_corte] + padre2[punto_corte:]
+    hijo2 = padre2[:punto_corte] + padre1[punto_corte:]
     return hijo1, hijo2
 
 
-# 7. Mutacion
-def mutacion(individuo, probabilidad=0.1):
-    nuevo_individuo = ""
-
-    for bit in individuo:
-        if random.random() < probabilidad:
-            if bit == "0":
-                nuevo_individuo += "1"
-            else:
-                nuevo_individuo += "0"
-        else:
-            nuevo_individuo += bit
-
-    return nuevo_individuo
+def mutar(individuo):
+    for i in range(len(individuo)):
+        if random.random() < PROBABILIDAD_MUTACION:
+            individuo[i] = 1 - individuo[i]
+    return individuo
 
 
-# 8. Configuracion del algoritmo
-TAMANO_POBLACION = 10
-LONGITUD_CROMOSOMA = 5
-GENERACIONES = 20
+def algoritmo_genetico():
+    poblacion = crear_poblacion()
+    mejor_individuo = None
+    mejor_aptitud = 0
+
+    for generacion in range(GENERACIONES):
+        aptitudes = [calcular_aptitud(ind) for ind in poblacion]
+        mejor_aptitud = max(aptitudes)
+        mejor_individuo = poblacion[aptitudes.index(mejor_aptitud)]
+
+        print(f"Generación {generacion}: mejor individuo {mejor_individuo} con aptitud {mejor_aptitud}")
+
+        if mejor_aptitud == LONGITUD_CROMOSOMA:
+            break
+
+        nueva_poblacion = []
+        while len(nueva_poblacion) < TAMANO_POBLACION:
+            padre1 = seleccionar_padre(poblacion, aptitudes)
+            padre2 = seleccionar_padre(poblacion, aptitudes)
+            hijo1, hijo2 = cruzar(padre1, padre2)
+            nueva_poblacion.append(mutar(hijo1))
+            nueva_poblacion.append(mutar(hijo2))
+
+        poblacion = nueva_poblacion[:TAMANO_POBLACION]
+
+    return mejor_individuo, mejor_aptitud
 
 
-# 9. Crear poblacion inicial
-poblacion = []
-
-for i in range(TAMANO_POBLACION):
-    poblacion.append(crear_individuo(LONGITUD_CROMOSOMA))
-
-
-# 10. Evolucion de la poblacion
-for generacion in range(GENERACIONES):
-
-    padre1, padre2 = seleccionar_padres(poblacion)
-
-    nueva_poblacion = []
-
-    # Elitismo: conservar los dos mejores
-    nueva_poblacion.append(padre1)
-    nueva_poblacion.append(padre2)
-
-    # Generar descendientes
-    while len(nueva_poblacion) < TAMANO_POBLACION:
-        hijo1, hijo2 = cruzamiento(padre1, padre2)
-
-        hijo1 = mutacion(hijo1)
-        hijo2 = mutacion(hijo2)
-
-        nueva_poblacion.append(hijo1)
-
-        if len(nueva_poblacion) < TAMANO_POBLACION:
-            nueva_poblacion.append(hijo2)
-
-    poblacion = nueva_poblacion
-
-    # Mostrar el mejor individuo de la generacion
-    mejor = max(poblacion, key=calcular_fitness)
-
-    print(
-        "Generacion:", generacion + 1,
-        "| Mejor:", mejor,
-        "| Decimal:", binario_a_decimal(mejor),
-        "| Fitness:", calcular_fitness(mejor)
-    )
-
-
-# 11. Mostrar resultado final
-mejor = max(poblacion, key=calcular_fitness)
-
-print("\n--- RESULTADO FINAL ---")
-print("Mejor individuo:", mejor)
-print("Valor decimal:", binario_a_decimal(mejor))
-print("Fitness:", calcular_fitness(mejor))
+if __name__ == "__main__":
+    solucion, aptitud = algoritmo_genetico()
+    print(f"\nMejor solución encontrada: {solucion} con aptitud {aptitud}")
