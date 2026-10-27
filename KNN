@@ -1,0 +1,20 @@
+import math
+from collections import Counter
+
+# Datos: ([horas_estudio, horas_sueño], clase)
+datos = [
+    ([1, 4], "reprueba"), ([2, 5], "reprueba"), ([3, 4], "reprueba"),
+    ([6, 7], "aprueba"),  ([7, 8], "aprueba"),  ([8, 6], "aprueba"),
+]
+
+def distancia(a, b):
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+
+def knn(nuevo, datos, k=3):
+    distancias = [(distancia(nuevo, punto), clase) for punto, clase in datos]
+    distancias.sort()
+    vecinos = distancias[:k]
+    clases = [clase for _, clase in vecinos]
+    return Counter(clases).most_common(1)[0][0]
+
+print(knn([6, 6], datos, k=3))  # aprueba
